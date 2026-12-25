@@ -1,156 +1,73 @@
-# Laravel Project Documentation
+# Rentify · Pilot SaaS rental harian
 
-## Table of Contents
+Laravel 12, Blade, Filament 3 untuk administrasi lama, dan Studio untuk operasional multiusaha. Kategori awal mencakup gadget, kamera, elektronik, mobil dan motor. [Rencana awal](docs/Rentify-Plan.md) dan [status pekerjaan](docs/Rentify-Backlog.csv) memisahkan target produk dari cakupan pilot.
 
--   [Requirements](#requirements)
--   [Installation](#installation)
--   [Configuration](#configuration)
--   [Running the Project](#running-the-project)
--   [Testing](#testing)
--   [Contribution Guidelines](#contribution-guidelines)
+## Coba di lingkungan lokal
 
-## Requirements
+Gunakan PHP 8.4.1 atau lebih baru dalam seri 8.4, Composer 2, Node 22, npm, ekstensi SQLite, intl, mbstring, XML, curl, fileinfo dan zip. Untuk instalasi baru dengan SQLite, jalankan dari direktori proyek.
 
-Ensure you have the following installed:
-
--   PHP >= 8.2
--   Composer
--   MySQL or any other database supported by Laravel
-
-## Installation
-
-1. Clone the repository:
-
-    ```bash
-    git clone https://github.com/Reinvy/laravel-rentify.git
-    cd laravel-rentify
-    ```
-
-2. Install PHP dependencies:
-
-    ```bash
-    composer install
-    ```
-
-3. Install JavaScript dependencies:
-
-    ```bash
-    npm install
-    ```
-
-4. Generate an application key:
-    ```bash
-    php artisan key:generate
-    ```
-
-## Configuration
-
-1. Copy the `.env.example` file to `.env`:
-
-    ```bash
-    cp .env.example .env
-    ```
-
-2. Set your environment variables in the `.env` file. Here are some important configurations:
-
-    - **APP_URL**: Your application URL, e.g., `http://localhost`
-    - **DB_CONNECTION**: Your database driver (default is `mysql`)
-    - **DB_HOST**: Database host (default is `127.0.0.1`)
-    - **DB_PORT**: Database port (default is `3306`)
-    - **DB_DATABASE**: Database name
-    - **DB_USERNAME**: Your database username
-    - **DB_PASSWORD**: Your database password
-
-3. Migrate the database:
-
-    ```bash
-    php artisan migrate
-    ```
-
-4. Buat akun admin dengan Filament:
-
-    Untuk membuat akun admin yang dapat digunakan untuk mengakses dashboard Filament, jalankan perintah berikut di terminal:
-
-    ```bash
-    php artisan make:filament-user
-    ```
-
-    Ikuti instruksi di terminal untuk mengisi detail akun admin, seperti:
-
-    - **Name**: Nama lengkap admin.
-    - **Email**: Email yang akan digunakan untuk login.
-    - **Password**: Kata sandi untuk akun admin.
-
-    Setelah selesai, akun admin berhasil dibuat dan dapat digunakan untuk login ke dashboard Filament.
-
-## Running the Project
-
-To start the development server, run:
-
-```bash
+```sh
+cp .env.example .env
+touch database/database.sqlite
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+npm ci
+npm run build
+php artisan db:seed --class=RentalDemoSeeder
 php artisan serve
 ```
 
-Open your browser and visit: [http://localhost:8000](http://localhost:8000)
+Seeder hanya untuk lingkungan local atau testing tanpa tenant. Ia membuat lima unit dan menampilkan kata sandi acak untuk pemilik demo satu kali di terminal. Simpan kata sandi tersebut secara privat. Buka **/t/demo** untuk memesan dan **/studio** untuk masuk sebagai pemilik. Gunakan sesi terpisah untuk tamu dan staf. Jalankan `php artisan schedule:work` di terminal lain selama uji waktu kedaluwarsa.
 
-## Testing
+1. Pilih cabang, periode dan unit. Satu pesanan dapat memuat satu paket tetap dan unit tambahan, maksimal 20 unit. Kendaraan dipesan sendiri untuk diambil di cabang. Setelah menyetujui harga, simpan tautan pribadi dari halaman pesanan.
+2. Coba pesan unit yang sama di sesi lain. Harga berlaku 15 menit, stok ditahan 15 menit sejak konfirmasi. Unggah bukti untuk memulai jendela tinjauan dua jam. Transfer lewat waktu perlu dicocokkan manual. Semua angka memakai rupiah utuh. Penyewaan dihitung per tanggal lokal dengan akhir eksklusif dan jeda cabang.
+3. Di Studio klik nama pelanggan, cocokkan nominal dan masukkan referensi unik. Pembayaran dan refund dicatat manual sesudah dana benar-benar berpindah. Untuk demo gunakan referensi simulasi. Sistem tidak memindahkan uang.
+4. Pada tanggal mulai, cocokkan kode fisik, catat kondisi dan checklist tiap unit. Kendaraan memerlukan kelas dan masa berlaku SIM, kilometer serta persentase energi. Verifikasi SIM dilakukan staf. Foto JPG atau PNG opsional disimpan privat. Sesuaikan batas unggah PHP dengan jumlah foto, maksimum 4 MB per foto.
+5. Kembalikan satu per satu. Kosongkan kelulusan pemeriksaan untuk karantina. Jarak berlebih dihitung otomatis, biaya lain dicatat sekali dengan alasan dan persetujuan. Pemilik mencatat pengembalian deposit atau sisa tagihan sebelum menutup pesanan. Laporan kas harian CSV termasuk deposit, sehingga tidak bisa langsung dipakai sebagai laporan laba.
+6. Buka menu inventaris untuk mengelola tarif, spesifikasi, masa dokumen, paket, karantina dan servis. Perubahan jadwal sebelum serah terima mempertahankan durasi. Perpanjangan berbayar memakai tarif pesanan dan membutuhkan semua unit masih tersedia. Pesanan yang sudah kembali sebagian belum mendukung perpanjangan.
 
-To run the test suite, use:
+## Menyiapkan usaha tanpa data demo
 
-```bash
-php artisan test
+```sh
+php artisan rentify:create lensa pemilik@example.test --name="Lensa Rental" --branch="Jakarta"
+php artisan rentify:staff staf@example.test "Petugas Jakarta"
 ```
 
-Make sure that all tests pass before submitting any code changes.
+Pembuatan akun baru meminta kata sandi interaktif. Jika email pemilik sudah terdaftar, perintah pertama mengaitkan akun tersebut dengan usaha baru. Verifikasi penerima sebelum menjalankan. Pemilik menugaskan staf lewat Studio. Kasir memproses pembayaran, gudang mengurus barang. Satu staf memegang satu penugasan cabang per usaha. Pemilik menjangkau semua cabang usahanya. Etalase tersedia pada /t/lensa dan direktori publik pada / menampilkan semua nama usaha.
 
-## Contribution Guidelines
+Tarif harian dan deposit diatur per unit. Atur zona waktu, jeda hari, ongkir, pajak dalam basis poin, instruksi pembayaran dan syarat sebelum mengaktifkan unit. Kebijakan SIM, pertanggungan, denda, retensi bukti dan perpajakan harus divalidasi oleh masing-masing usaha.
 
-We welcome contributions! Follow these steps to contribute:
+## Penagihan platform
 
-1. **Fork the repository**  
-   Navigate to the repository on GitHub and click the "Fork" button.
+Admin platform dapat menerbitkan tagihan manual. Gunakan tanggal jatuh tempo YYYY-MM-DD hari ini atau berikutnya serta nominal rupiah dan nomor referensi pembayaran sebenarnya. Perintah kedua mengaktifkan paket setelah dana diterima.
 
-2. **Clone the forked repository**
+```sh
+php artisan rentify:invoice lensa pro YYYY-MM-DD 250000
+php artisan rentify:paid INV-NOMOR REFERENSI-BANK
+```
 
-    ```bash
-    git clone https://github.com/Reinvy/laravel-rentify.git
-    cd laravel-rentify
-    ```
+Kuota pilot, pro dan masa tenggang 7 hari adalah nilai awal di config/rental.php. Setelah masa tenggang, pesanan baru dan penambahan sumber daya dibatasi. Pengembalian, refund dan laporan tetap tersedia. Tagihan platform tidak masuk jurnal kas rental. Belum ada penagihan otomatis berulang.
 
-3. **Create a new branch**  
-   Create a new branch for your feature or bugfix:
+## Upgrade instalasi lama
 
-    ```bash
-    git checkout -b feature/your-feature-name
-    ```
+- Cadangkan database dan storage lalu uji pemulihan pada salinan terisolasi. Pertahankan APP_KEY lama. Siapkan PHP sesuai lockfile. Gunakan Composer dengan scripts aktif agar aset Filament ikut diperbarui. Tinjau migrasi sebelum menjalankannya. Jangan melakukan rollback tabel baru sesudah menerima transaksi tanpa rekonsiliasi data.
+- Daftarkan email admin lama yang berwenang pada RENTIFY_LEGACY_ADMINS, dipisah koma tanpa spasi. Daftar kosong menutup akses panel /admin. Studio memiliki kontrol keanggotaan sendiri. Nilai awal pajak dan asuransi checkout lama kini nol. Tetapkan RENTIFY_TAX_BPS dan RENTIFY_INSURANCE sebelum membuka checkout lama.
+- Jalankan `php artisan rentify:private-proofs` untuk memeriksa bukti publik lama. Setelah mencadangkan dan memeriksa daftar, gunakan opsi `--apply` untuk menyalin berkas proofs ke disk privat, membandingkan isi dan mencabut salinan publik yang cocok. Tinjau berkas yang dilaporkan hilang, jalur lain serta cache publik secara manual.
+- /transactions tetap membaca transaksi lama. Arsip dan aset lama belum dipetakan otomatis ke cabang baru. Rekonsiliasi fisik setiap unit dan sewa aktif sebelum mengaktifkannya di Studio. Jangan izinkan pemesanan barang fisik yang sama di kedua alur. Batasi rute checkout lama di server pada saat perpindahan.
+- Produksi memerlukan HTTPS, APP_DEBUG=false, APP_URL sesuai domain, waktu aplikasi UTC, cookie aman, root web di public, serta penjadwal `php artisan schedule:run` setiap menit. Jangan publikasikan storage/app/private. Lindungi URL pribadi, berkas, backup dan log.
 
-4. **Make your changes**  
-   Add your features or fix bugs in this branch. Follow best coding practices and write tests if needed.
+## Pemeriksaan
 
-5. **Commit your changes**  
-   After making changes, commit them with a clear and concise message:
+```sh
+php artisan test
+php tests/concurrent.php
+npm run build
+```
 
-    ```bash
-    git add .
-    git commit -m "Add feature X"
-    ```
+Suite Laravel menggunakan SQLite di memori. Uji konkurensi menjalankan dua proses PHP pada satu berkas SQLite sementara dengan penguncian IMMEDIATE. Sebelum produksi ulangi uji pada mesin database tujuan, termasuk kegagalan jaringan, beban bersamaan, pemulihan backup serta validasi bersama operator.
 
-6. **Push to your branch**  
-   Push your changes to your forked repository:
+## Batas pilot
 
-    ```bash
-    git push origin feature/your-feature-name
-    ```
-
-7. **Submit a Pull Request**  
-   On GitHub, go to the original repository and submit a pull request. Provide a detailed description of your changes.
-
-### Code Style Guidelines
-
--   Follow [PSR-12](https://www.php-fig.org/psr/psr-12/) coding standards.
--   Ensure all new features have corresponding tests.
--   Ensure your code is linted before committing.
-
----
-
-Thank you for contributing!
+Belum mencakup migrasi penuh data aktif, stok aksesori curah, pemindaian QR, impor stok CSV, otorisasi MFA, proses sengketa lengkap, uang muka, kalender visual, pengiriman terintegrasi, laporan laba, notifikasi eksternal, registrasi usaha mandiri, integrasi QRIS, tarif per jam atau sewa kendaraan dengan sopir. Foto dan checklist mendukung pemeriksaan manusia. Aplikasi tidak menghapus data perangkat secara otomatis. Uji lokal belum menggantikan penilaian privasi, keamanan dan kelayakan produksi.

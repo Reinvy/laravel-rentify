@@ -54,12 +54,6 @@
                                     <div class="flex items-center justify-between">
                                         <p class="text-sm leading-[21px] text-[#6E6E70]">{{ $product->category->name }}
                                         </p>
-                                        <div class="flex items-center gap-[2px]">
-                                            <div class="w-4 h-4 flex shrink-0">
-                                                <img src="{{ asset('assets/images/icons/Star 1.svg') }}" alt="star" />
-                                            </div>
-                                            <p class="font-semibold text-sm leading-[21px]">4/5</p>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -89,13 +83,6 @@
                                 <div class="flex items-center justify-between">
                                     <p class="text-sm leading-[21px] text-[#6E6E70]">Rp
                                         {{ number_format($product->price, 0, ',', '.') }}/day</p>
-                                    <div class="flex items-center w-fit gap-[2px]">
-                                        <div class="w-4 h-4 flex shrink-0">
-                                            <img src="{{ asset('assets/images/icons/Star 1.svg') }}" alt="star" />
-                                        </div>
-                                        <p class="text-sm leading-[21px]"><span class="font-semibold">4/5</span> <span
-                                                class="text-[#6E6E70]">(777)</span></p>
-                                    </div>
                                 </div>
                             </div>
                         </div>

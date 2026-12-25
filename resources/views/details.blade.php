@@ -43,12 +43,6 @@
                     <h1 class="text-[22px] leading-[33px] font-bold">{{ $product->name }}</h1>
                     <p class="text-[#6E6E70]">{{ $product->category->name }}</p>
                 </div>
-                <div class="flex">
-                    <div class="size-5 flex shrink-0">
-                        <img src="{{ asset('assets/images/icons/Star.svg') }}" alt="icon" class="size-full" />
-                    </div>
-                    <p class="font-semibold">4/5 <span class="font-normal text-[#6E6E70]">(777)</span></p>
-                </div>
             </div>
             <div id="About" class="flex flex-col gap-1">
                 <h2 class="font-semibold">About</h2>

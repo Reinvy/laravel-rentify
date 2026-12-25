@@ -16,6 +16,7 @@
         <form method="POST" enctype="multipart/form-data" action="{{ route('checkout.store') }}"
             class="flex flex-col gap-[30px] mt-[30px]">
             @csrf
+<input type="hidden" name="checkout_key" value="{{ $key }}">
             <section id="Product-name" class="flex flex-col gap-3 px-5">
                 <h2 class="font-semibold text-lg leading-[27px]">Product</h2>
                 <div class="flex items-center gap-[14px]">
@@ -81,7 +82,7 @@
                         <p class="font-semibold">Rp {{ number_format($subTotal, 0, ',', '.') }}</p>
                     </div>
                     <div class="flex items-center justify-between">
-                        <p>PPN 11%</p>
+                        <p>Pajak</p>
                         <p class="font-semibold">Rp {{ number_format($totalPpn, 0, ',', '.') }}</p>
                     </div>
                     <div class="flex items-center justify-between">

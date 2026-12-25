@@ -10,9 +10,11 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Transaction;
+use App\Rental\Price;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class FrontController extends Controller
 {
@@ -20,15 +22,20 @@ class FrontController extends Controller
 
     public function index()
     {
+        if (DB::table('tenants')->exists()) {
+            return view('rental.home', ['tenants' => DB::table('tenants')->orderBy('name')->get()]);
+        }
         $categories = Category::all();
         $products = Product::latest()->take(6)->get();
         $randomProducts = Product::inRandomOrder()->take(6)->get();
+
         return view('index', compact('categories', 'products', 'randomProducts'));
     }
 
     public function category(Category $category)
     {
         session()->put('category_id', $category->id);
+
         return view('brands', compact('category'));
     }
 
@@ -39,6 +46,7 @@ class FrontController extends Controller
             ->where('category_id', $category->id)
             ->latest()
             ->get();
+
         return view('gadgets', compact('products', 'brand', 'category'));
     }
 
@@ -49,67 +57,62 @@ class FrontController extends Controller
 
     public function booking(Product $product)
     {
-        $stores = Store::all();
+        $stores = Store::where('is_open', true)->get();
+
         return view('booking', compact('product', 'stores'));
     }
 
     public function bookingSave(StoreBookingRequest $request, Product $product)
     {
-        session()->put('product_id', $product->id);
 
         $bookingData = $request->only([
             'duration',
             'started_at',
             'store_id',
             'delivery_method',
-            'address'
+            'address',
         ]);
-        session($bookingData);
+        $bookingData['address'] ??= '';
+        session()->put('booking.'.$product->id, $bookingData);
+
         return redirect()->route('checkout', $product->slug);
     }
 
     public function checkout(Product $product)
     {
-        $duration = session('duration');
+        $data = session('booking.'.$product->id);
+        abort_unless($data, 409);
+        $quote = Price::total((int) round($product->price * $data['duration']), config('rental.tax_bps'), config('rental.insurance'));
+        $key = (string) Str::uuid();
+        session()->put('checkout.'.$key, $data + ['quote' => $quote, 'product_id' => $product->id, 'expires' => time() + 900]);
 
-        $insurance = 900000;
-        $ppn = 0.11;
-        $price = $product->price;
-
-        $subTotal =   $price * $duration;
-        $totalPpn = $subTotal * $ppn;
-        $grandTotal = $subTotal + $totalPpn + $insurance;
-
-        return view('checkout', compact('product', 'subTotal', 'totalPpn', 'grandTotal', 'insurance'));
+        return view('checkout', ['product' => $product, 'subTotal' => $quote['subtotal'], 'insurance' => $quote['insurance'],
+            'totalPpn' => $quote['tax'], 'grandTotal' => $quote['total'], 'key' => $key]);
     }
 
     public function checkoutStore(StorePaymentRequest $request)
     {
-        $bookingData = session()->only(['duration', 'started_at', 'store_id', 'delivery_method', 'address', 'product_id']);
-
+        $key = $request->validate(['checkout_key' => 'required|uuid'])['checkout_key'];
+        $bookingData = session()->pull('checkout.'.$key);
+        abort_unless($bookingData && $bookingData['expires'] >= time(), 409);
         $duration = (int) $bookingData['duration'];
         $startedDate = Carbon::parse($bookingData['started_at']);
-
-        $productDetail = Product::find($bookingData['product_id']);
-        if (!$productDetail) {
-            return redirect()->back()->withErrors(['product_id' => 'Product not found']);
-        }
-
-        $insurance = 900000;
-        $ppn = 0.11;
-        $price = $productDetail->price;
-
-        $subTotal =   $price * $duration;
-        $totalPpn = $subTotal * $ppn;
-        $grandTotal = $subTotal + $totalPpn + $insurance;
-
+        $productDetail = Product::findOrFail($bookingData['product_id']);
+        $grandTotal = $bookingData['quote']['total'];
         $bookingTransactionId = null;
 
         DB::transaction(function () use ($request, &$bookingTransactionId, $duration, $bookingData, $grandTotal, $productDetail, $startedDate) {
+            Store::where('is_open', true)->lockForUpdate()->findOrFail($bookingData['store_id']);
+            $end = $startedDate->copy()->addDays($duration);
+            $occupied = Transaction::where('store_id', $bookingData['store_id'])->where('product_id', $productDetail->id)
+                ->where('started_at', '<', $end->toDateString())->where('ended_at', '>', $startedDate->toDateString())->exists();
+            abort_if($occupied, 409, 'Jadwal tidak tersedia.');
             $validated = $request->validated();
+            $validated['quote'] = $bookingData['quote'];
 
             if ($request->hasFile('proof')) {
-                $proofPath = $request->file('proof')->store('proofs', 'public');
+                $proofPath = $request->file('proof')->store('proofs', 'private');
+                abort_unless($proofPath, 500);
                 $validated['proof'] = $proofPath;
             }
 
@@ -131,11 +134,15 @@ class FrontController extends Controller
             $bookingTransactionId = $newBooking->id;
         });
 
+        session()->put('receipt.'.$bookingTransactionId, true);
+
         return redirect()->route('success.booking', $bookingTransactionId);
     }
 
     public function successBooking(Transaction $transaction)
     {
+        abort_unless(session('receipt.'.$transaction->id), 404);
+
         return view('success_booking', compact('transaction'));
     }
 
@@ -151,7 +158,7 @@ class FrontController extends Controller
             'phone_number' => ['required', 'string', 'max:255'],
         ]);
 
-        $trx_id = $request->input('trx_id');;
+        $trx_id = $request->input('trx_id');
         $phone_number = $request->input('phone_number');
 
         $details = Transaction::with(['store', 'product'])
@@ -159,15 +166,13 @@ class FrontController extends Controller
             ->where('phone_number', $phone_number)
             ->first();
 
-        if (!$details) {
+        if (! $details) {
             return redirect()->back()->withErrors(['error' => 'Transaction not found.']);
         }
 
-        $insurance = 900000;
-        $ppn = 0.11;
-        $totalPpn = $details->product->price * $ppn;
-        $duration = $details->duration;
-        $subTotal = $details->product->price * $duration;
+        $insurance = $details->quote['insurance'] ?? null;
+        $totalPpn = $details->quote['tax'] ?? null;
+        $subTotal = $details->quote['subtotal'] ?? null;
 
         return view('transactions_details', compact('details', 'totalPpn', 'subTotal', 'insurance'));
     }

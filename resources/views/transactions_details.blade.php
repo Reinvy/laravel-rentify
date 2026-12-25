@@ -161,18 +161,20 @@
             <div id="Payment-details" class="flex flex-col gap-3">
                 <h2 class="font-semibold text-lg leading-[27px]">Payment Details</h2>
                 <div class="flex flex-col gap-4">
+                    @if($details->quote)
                     <div class="flex items-center justify-between">
                         <p>Sub total</p>
                         <p class="font-semibold">Rp {{ number_format($subTotal, 0, ',', '.') }}</p>
                     </div>
                     <div class="flex items-center justify-between">
-                        <p>PPN 11%</p>
+                        <p>Pajak</p>
                         <p class="font-semibold">Rp {{ number_format($totalPpn, 0, ',', '.') }}</p>
                     </div>
                     <div class="flex items-center justify-between">
                         <p>Insurance</p>
                         <p class="font-semibold">Rp {{ number_format($insurance, 0, ',', '.') }}</p>
                     </div>
+                    @else <p>Rincian lama tidak tersedia.</p> @endif
                     <div class="flex items-center justify-between">
                         <p>Grand total</p>
                         <p class="font-bold text-xl leading-[30px] underline">Rp

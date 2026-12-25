@@ -12,7 +12,7 @@ class Transaction extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name',
+        'quote', 'name',
         'trx_id',
         'phone_number',
         'proof',
@@ -28,17 +28,19 @@ class Transaction extends Model
     ];
 
     protected $casts = [
+        'quote' => 'array',
         'total_amount' => MoneyCast::class,
         'started_at' => 'date',
         'ended_at' => 'date',
     ];
 
-    static public function generateUniqueTrxId()
+    public static function generateUniqueTrxId()
     {
         $prefix = 'TRS';
         do {
-            $trxId = $prefix . '-' . mt_rand(100000, 999999);
+            $trxId = $prefix.'-'.strtoupper(bin2hex(random_bytes(8)));
         } while (self::where('trx_id', $trxId)->exists());
+
         return $trxId;
     }
 
